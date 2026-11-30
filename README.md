@@ -7,7 +7,6 @@ A Java project that demonstrates common operating-system CPU scheduling algorith
 | Member | Responsibility |
 | --- | --- |
 | Sidney | First-Come, First-Served (FCFS) |
-| Jeremy | Shortest Job First (SJF) |
 | Sarai | Priority Scheduling |
 | Jonathan | Round Robin |
 
@@ -40,7 +39,7 @@ The Phase 1 parent issue is **Phase 1: Implement CPU Scheduling Algorithms**. It
 | Issue | Owner | Due date |
 | --- | --- | --- |
 | Implement FCFS in Java | Sidney | October 28, 2026 |
-| Implement SJF in Java | Jeremy | October 28, 2026 |
+| Implement SJF in Java | — | October 28, 2026 |
 | Implement Priority Scheduling in Java | Sarai | October 28, 2026 |
 | Implement Round Robin in Java | Jonathan | October 28, 2026 |
 
