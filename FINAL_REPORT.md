@@ -2,7 +2,7 @@
 
 Java Operating Systems Group Project
 
-Team members: Sidney, Jeremy, Sarai, and Jonathan
+Team members: Sidney, Sarai, and Jonathan
 
 ## Warehouse scheduling problem
 
