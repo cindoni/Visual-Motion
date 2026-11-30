@@ -24,11 +24,16 @@ The CLI uses a fixed workload so results can be reproduced. To use a different w
 
 [Read the final project report](FINAL_REPORT.md) for the warehouse example, input data, Gantt timelines, comparison, and validation.
 
-## Team
+## Implementation Credits
 
-| Member | Assigned policy |
-| --- | --- |
-| Sidney | First-Come, First-Served |
-| Jeremy | Shortest Job First |
-| Sarai | Priority Scheduling |
-| Jonathan | Round Robin |
+These credits describe the work included in this version of the simulator.
+
+| Contribution | Credit | Git history |
+| --- | --- | --- |
+| FCFS scheduler, original process and result models, waiting and turnaround calculations, and FCFS tests | Sidney Pham (`cindoni`) | [FCFS implementation](https://github.com/cindoni/Visual-Motion/commit/feea37c) |
+| SJF selection logic used by the final simulator | Jonathan (`Jman181`) | [V3 upload](https://github.com/cindoni/Visual-Motion/commit/82831b7) |
+| Original standalone Priority scheduler | Sarai (`Saraitr`) | [Original Priority upload](https://github.com/cindoni/Visual-Motion/commit/a0b0747) |
+| Original Round Robin simulator and V3 implementation | Jonathan (`Jman181`) | [Initial simulator](https://github.com/cindoni/Visual-Motion/commit/3fe5cfd), [V3 upload](https://github.com/cindoni/Visual-Motion/commit/82831b7) |
+| Priority source relocation and packaging | Sidney Pham, with AI assistance | [Priority source move](https://github.com/cindoni/Visual-Motion/commit/3a7276d) |
+| Java 17 Round Robin repair, timing and Gantt fixes, and Round Robin tests | Sidney Pham, with AI assistance | [Round Robin repair](https://github.com/cindoni/Visual-Motion/commit/4e542fc) |
+| Four-policy integration, shared workload and metrics, command-line demo, Gantt output, integration tests, and final report preparation | Sidney Pham, with AI assistance | [Final integration](https://github.com/cindoni/Visual-Motion/commit/a596246) |

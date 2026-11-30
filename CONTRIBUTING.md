@@ -3,11 +3,7 @@
 ## Branch workflow
 
 1. Do not work directly on `main`.
-2. Work on your assigned feature branch:
-   - Sidney: `feature/fcfs`
-   - Jeremy: `feature/sjf`
-   - Sarai: `feature/priority`
-   - Jonathan: `feature/round-robin`
+2. Use a feature branch for your change. See the [implementation credits](README.md#implementation-credits) for the contributions that shipped.
 3. Pull the latest `main` before starting work.
 4. Commit changes with clear, descriptive messages.
 5. Push your feature branch to GitHub.
