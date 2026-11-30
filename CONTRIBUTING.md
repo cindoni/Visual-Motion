@@ -5,7 +5,6 @@
 1. Do not work directly on `main`.
 2. Work on your assigned feature branch:
    - Sidney: `feature/fcfs`
-   - Jeremy: `feature/sjf`
    - Sarai: `feature/priority`
    - Jonathan: `feature/round-robin`
 3. Pull the latest `main` before starting work.
