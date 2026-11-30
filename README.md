@@ -4,7 +4,21 @@ This Java operating systems project models one warehouse packaging station as a 
 
 ## Build and run
 
-Use JDK 17 or newer and Maven 3.8 or newer. Run these commands from the repository root.
+Use JDK 17 or newer. Run the commands from the repository root, where `pom.xml` and `run.cmd` are located.
+
+### Windows CMD
+
+```cmd
+run.cmd
+```
+
+The script compiles the launcher and the Java classes it depends on, then runs the demo. It uses the JDK directly, so Maven is optional for this command. Use `run.cmd rr 2` to select Round Robin with a two-tick quantum.
+
+If `javac Main.java` reports that the `edu.team.cpuscheduler` packages do not exist, use the script or the Maven build below. Both tell the compiler where to find the rest of the source files.
+
+### Maven on any platform
+
+Use Maven 3.8 or newer to build the project and run its tests.
 
 ```sh
 mvn clean package
