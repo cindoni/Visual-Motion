@@ -110,6 +110,10 @@ public class ProcessingUnit {
             this.startTime = startTime;
             this.endTime = endTime;
         }
+
+        public int packageId() { return pid; }
+        public double start() { return startTime; }
+        public double end() { return endTime; }
     }
 
     public List<GanttEntry> schedule(Package[] packages) {
@@ -187,9 +191,17 @@ public class ProcessingUnit {
 
             //Handles the CPU idle time
             if (index == -1) {
-                //No process has arrived yet.
-                gantt.add(new GanttEntry(-1, currentTime, currentTime + 1));
-                currentTime++;
+                double nextArrival = Double.POSITIVE_INFINITY;
+                for (int i = 0; i < packages.length; i++) {
+                    if (!executionCompleted[i] && packages[i].arrivalTime > currentTime) {
+                        nextArrival = Math.min(nextArrival, packages[i].arrivalTime);
+                    }
+                }
+                if (!Double.isFinite(nextArrival)) {
+                    throw new IllegalStateException("No eligible package for the configured scheduling policy");
+                }
+                gantt.add(new GanttEntry(-1, currentTime, nextArrival));
+                currentTime = nextArrival;
             } else {
                 Package p = packages[index];
                 p.startTime = currentTime;

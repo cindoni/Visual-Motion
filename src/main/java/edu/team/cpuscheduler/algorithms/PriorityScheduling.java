@@ -64,10 +64,14 @@ public class PriorityScheduling {
             int index = -1; // Means no process has been selected yet
             int bestPriority = Integer.MAX_VALUE;
             int bestArrival = Integer.MAX_VALUE;
+            int nextArrival = Integer.MAX_VALUE;
 
 
             //Finds the highest-priority
             for (int i = 0; i < n; i++) {
+                if (!executionCompleted[i]) {
+                    nextArrival = Math.min(nextArrival, processes[i].arrivalTime);
+                }
                 if (!executionCompleted[i] && processes[i].arrivalTime <= currentTime) {
                     boolean isBetter = (processes[i].priority < bestPriority) ||
                             (processes[i].priority == bestPriority && processes[i].arrivalTime < bestArrival);
@@ -82,12 +86,12 @@ public class PriorityScheduling {
             //Handles the CPU idle time
             if (index == -1) {
                 //No process has arrived yet.
-                gantt.add(new GanttEntry(0, currentTime, currentTime + 1));
-                currentTime++;
+                gantt.add(new GanttEntry(0, currentTime, nextArrival));
+                currentTime = nextArrival;
             } else {
                 Process p = processes[index];
                 p.startTime = currentTime;
-                p.completionTime = currentTime + p.burstTime;
+                p.completionTime = Math.addExact(currentTime, p.burstTime);
 
                 gantt.add(new GanttEntry(p.pid, currentTime, p.completionTime));
                 currentTime = p.completionTime;
