@@ -1,3 +1,5 @@
+package edu.team.cpuscheduler.algorithmsV3;
+
 //SQSPU = Single Queue, Single Processing Unit
 import java.io.IOException;
 import java.nio.file.Files;
@@ -5,6 +7,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.Scanner;
 import java.nio.file.Path;
 
 public class SQSPU {
@@ -37,8 +40,15 @@ public class SQSPU {
     private String folderPath = "";
 
     private String parameterString = "";
+    private final Scanner input;
 
-    public SQSPU(){;}
+    public SQSPU() {
+        this(new Scanner(System.in));
+    }
+
+    SQSPU(Scanner input) {
+        this.input = input;
+    }
 
     public void primeSimulation(int nodesToSpawn,
                                 double[] schedulingMetrics,
@@ -64,7 +74,7 @@ public class SQSPU {
             connectionSet = true;
         }
 
-        DistributionGeneration distGen = new DistributionGeneration();
+        DistributionGeneration distGen = new DistributionGeneration(input);
         double[] chosenSpawnTimes = distGen.interarrivalTimeDistribution(nodesToSpawn, arrivalTimeRange, nodeProbabilities, nodeDistribution);
 
         int[] priorities = distGen.priorityDistribution(nodesToSpawn, maxPriorityClasses, priorityProbabilities, priorityDistribution);

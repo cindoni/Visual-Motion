@@ -1,4 +1,6 @@
-//import java.util.*;
+package edu.team.cpuscheduler.algorithmsV3;
+
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.ArrayList;
@@ -6,6 +8,7 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Objects;
+import java.util.Locale;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,7 +72,7 @@ public class ProcessingUnit {
     public static class Package {
         int pid; // Process ID
         double arrivalTime; // Time when the process arrives
-        double burstTime; // Total CPU time needed to complete the process
+        final double burstTime; // Total CPU time needed to complete the process
         double contemporaryBurstTime;
         int priority; // Priority Level (Lower the number = higher priority)
 
@@ -110,6 +113,9 @@ public class ProcessingUnit {
     }
 
     public List<GanttEntry> schedule(Package[] packages) {
+        if (roundRobinEnabled()) {
+            return scheduleRoundRobin(packages, 0);
+        }
 
         int n = packages.length; // Total number of packages
         boolean[] executionCompleted = new boolean[n]; // Tracks which packages have finished execution
@@ -198,6 +204,82 @@ public class ProcessingUnit {
         return gantt;
     }
 
+    private boolean roundRobinEnabled() {
+        return processingUnitConditions.getOrDefault("RR", false);
+    }
+
+    private List<GanttEntry> scheduleRoundRobin(Package[] packages, double currentTime) {
+        if (!Double.isFinite(timeQuantum) || timeQuantum <= 0) {
+            throw new IllegalArgumentException("Round Robin time quantum must be finite and positive");
+        }
+
+        Package[] arrivals = packages.clone();
+        for (Package pack : arrivals) {
+            if (pack.pid < 0 || !Double.isFinite(pack.arrivalTime) || pack.arrivalTime < 0
+                    || !Double.isFinite(pack.burstTime) || pack.burstTime <= 0) {
+                throw new IllegalArgumentException(
+                        "Round Robin requires nonnegative IDs and arrivals, and finite positive bursts");
+            }
+        }
+        Comparator<Package> arrivalOrder = Comparator.comparingDouble(pack -> pack.arrivalTime);
+        // A selected base policy orders simultaneous arrivals, then the ready queue runs FIFO.
+        if (processingUnitConditions.getOrDefault("SJF", false)) {
+            arrivalOrder = arrivalOrder.thenComparingDouble(pack -> pack.burstTime);
+        } else if (processingUnitConditions.getOrDefault("PR", false)) {
+            arrivalOrder = arrivalOrder.thenComparingInt(pack -> pack.priority);
+        }
+        Arrays.sort(arrivals, arrivalOrder);
+
+        List<GanttEntry> gantt = new ArrayList<>();
+        ArrayDeque<Integer> ready = new ArrayDeque<>();
+        double[] remaining = new double[arrivals.length];
+        int nextArrival = 0;
+        while (nextArrival < arrivals.length || !ready.isEmpty()) {
+            if (ready.isEmpty() && arrivals[nextArrival].arrivalTime > currentTime) {
+                double arrivalTime = arrivals[nextArrival].arrivalTime;
+                gantt.add(new GanttEntry(-1, currentTime, arrivalTime));
+                currentTime = arrivalTime;
+            }
+            nextArrival = enqueueArrivals(arrivals, nextArrival, currentTime, ready, remaining);
+
+            int index = ready.removeFirst();
+            Package pack = arrivals[index];
+            if (remaining[index] == pack.burstTime) {
+                pack.startTime = currentTime;
+            }
+            double slice = Math.min(remaining[index], timeQuantum);
+            double endTime = currentTime + slice;
+            double remainingAfterSlice = remaining[index] - slice;
+            if (!Double.isFinite(endTime) || endTime <= currentTime
+                    || remainingAfterSlice == remaining[index]) {
+                throw new IllegalArgumentException("Round Robin time values exceed simulation precision");
+            }
+            gantt.add(new GanttEntry(pack.pid, currentTime, endTime));
+            currentTime = endTime;
+            remaining[index] = remainingAfterSlice;
+
+            // A package arriving exactly at the boundary joins before the expired package.
+            nextArrival = enqueueArrivals(arrivals, nextArrival, currentTime, ready, remaining);
+            if (remaining[index] > 0) {
+                ready.addLast(index);
+            } else {
+                pack.completionTime = currentTime;
+                pack.turnaroundTime = pack.completionTime - pack.arrivalTime;
+                pack.waitingTime = pack.turnaroundTime - pack.burstTime;
+            }
+        }
+        return gantt;
+    }
+
+    private int enqueueArrivals(Package[] arrivals, int next, double time, ArrayDeque<Integer> ready,
+                                double[] remaining) {
+        while (next < arrivals.length && arrivals[next].arrivalTime <= time) {
+            remaining[next] = arrivals[next].burstTime;
+            ready.addLast(next++);
+        }
+        return next;
+    }
+
     // In non-preemptive the response time is mathematically identical to waiting time
     //Calculates the waiting time for each process
     public void findWaitingTime(Package[] packages) {
@@ -224,12 +306,20 @@ public class ProcessingUnit {
             totalTAT += p.turnaroundTime;
         }
 
-        int n = packages.length;;
-        System.out.printf("\nAverage Waiting Time   : %.2f%n", totalWT/n);
-        System.out.printf("Average Turnaround Time: %.2f%n", totalTAT/n);
+        if (packages.length == 0) {
+            return;
+        }
+        String averages = String.format(Locale.ROOT,
+                "%nAverage Waiting Time   : %.2f%nAverage Turnaround Time: %.2f%n",
+                totalWT / packages.length, totalTAT / packages.length);
+        System.out.print(averages);
+        GanttChartString += averages;
     }
 
     public void printGanttChart(List<GanttEntry> gantt){
+        if (gantt.isEmpty()) {
+            return;
+        }
         GanttChartString += "\n=== Gantt Chart ===\n";
         System.out.println("\n=== Gantt Chart ===");
         StringBuilder top = new StringBuilder();
@@ -237,17 +327,15 @@ public class ProcessingUnit {
         StringBuilder bottom = new StringBuilder();
 
         for (GanttEntry e: gantt){
-            String label = (e.pid == -1) ? " IDLE " : " P" + e.pid + " "; //-1?
-            middle.append("|").append(label);
-            top.append("+").append("-".repeat(label.length()));
-
-            String timeStr = String.format("%.2f", e.startTime);
-            bottom.append("|").append(timeStr);
-            int padding = label.length() - timeStr.length();
-            if(padding > 0 ) bottom.append(" ".repeat(padding));
+            String label = (e.pid == -1) ? " IDLE " : " P" + e.pid + " ";
+            String time = Double.toString(e.startTime);
+            int width = Math.max(label.length(), time.length());
+            middle.append("|").append(label).append(" ".repeat(width - label.length()));
+            top.append("+").append("-".repeat(width));
+            bottom.append("|").append(time).append(" ".repeat(width - time.length()));
         }
         top.append("+");
-        bottom.append("|").append(String.format("%.2f", gantt.get(gantt.size() - 1).endTime));
+        bottom.append("|").append(gantt.get(gantt.size() - 1).endTime);
 
         System.out.println(top);
         System.out.println(middle.append("|"));
@@ -320,6 +408,18 @@ public class ProcessingUnit {
 
     //Run the simulation
     public void packageProcessingSetUp(Package[] packages){
+        if (packages.length == 0) {
+            return;
+        }
+        if (roundRobinEnabled()) {
+            processing = true;
+            try {
+                runRoundRobin(packages);
+            } finally {
+                processing = false;
+            }
+            return;
+        }
 
         processing = true;
 
@@ -389,6 +489,26 @@ public class ProcessingUnit {
         processing = false;
     }
 
+    private void runRoundRobin(Package[] packages) {
+        List<GanttEntry> gantt = scheduleRoundRobin(packages, mostRecentCompletionTime);
+        mostRecentCompletionTime = gantt.get(gantt.size() - 1).endTime;
+        printGanttChart(gantt);
+        printPackageTable(packages);
+        findAverageTime(packages);
+
+        if (!nextMainProcessingUnits.isEmpty()) {
+            // Downstream stations mutate their own arrival times and metrics.
+            Package[] downstream = sortPackages(packages);
+            for (int i = 0; i < downstream.length; i++) {
+                Package pack = downstream[i];
+                Package copy = new Package(pack.pid, pack.arrivalTime, pack.burstTime, pack.priority);
+                copy.completionTime = pack.completionTime;
+                downstream[i] = copy;
+            }
+            packageHandOff(processingType.toString(), downstream, "main");
+        }
+    }
+
     /*
     The point of this method is to see how much work this processing unit actually did
     before delegating it to other processing units, if it did so.
@@ -428,7 +548,7 @@ public class ProcessingUnit {
         double mostRecentCompletionTime = 0.0;
 
         //if preemption is allowed
-        if (processingUnitConditions.get("Preemptive") || processingUnitConditions.get("RR")) {
+        if (processingUnitConditions.get("Preemptive")) {
 
             preemptedPackages.clear();
             nonPreemptedPackages.clear();
@@ -456,7 +576,7 @@ public class ProcessingUnit {
         }
 
         //if preemption is allowed and no Round-Robin then pass it off to the supporting processing unit
-        if (supportingProcessingUnits.size() > 0 && processingUnitConditions.get("Preemptive") && !processingUnitConditions.get("RR")) {
+        if (supportingProcessingUnits.size() > 0 && processingUnitConditions.get("Preemptive")) {
 
             int packageSize = 0;
 
@@ -551,131 +671,6 @@ public class ProcessingUnit {
                 System.out.println(finishedHeader);
             }
 
-            //if processing unit can use Round-Robin...
-        }else if (processingUnitConditions.get("RR")){
-
-            Package[] localPackages = nonPreemptedPackages.toArray(new Package[nonPreemptedPackages.size()]);
-
-            List<GanttEntry> gantt = new ArrayList<>();
-
-            //display the packages that were completed during the initial time quantum period
-            if (localPackages.length > 0) {
-
-                findTurnaroundTime(localPackages);
-                findWaitingTime(localPackages);
-
-                //the pid for the GanttEntry is the pid of the package that took up said GanttEntry
-                for (GanttEntry e : rawGantt) {
-
-                    for (Package p : localPackages) {
-                        if (e.pid == p.pid) {
-                            gantt.add(new GanttEntry(p.pid, p.arrivalTime, p.completionTime));
-                            break;
-                        }
-                    }
-                }
-
-                printGanttChart(gantt); //only show gantt chart of packages relevant to this branch
-                printPackageTable(localPackages);
-                findAverageTime(localPackages);
-            }
-
-
-            //If there are preempted packages then keep processing them until they are finished via
-            // Round-Robin strategy
-            localPackages = preemptedPackages.toArray(new Package[preemptedPackages.size()]);
-
-            System.out.printf("Size of preempted array: %d\nTime Quantum: %f", localPackages.length, timeQuantum);
-
-            while (localPackages.length > 0){
-
-                gantt = schedule(localPackages);
-
-                preemptedPackages.clear();
-
-                //The raw completion time of each node needs to potentially be adjusted for preemption. The packages
-                // that have a burst time over the time quantum will be "ejected" at the time quantum and the difference
-                // between its burst time and the time quantum, and the accumulation of this very difference for other packages,
-                // will be subtracted from the burst time of the nodes coming after it
-
-                double timeBack = 0.0;
-
-                for (int i = 0; i < localPackages.length; i++) {
-
-                    localPackages[i].completionTime -= timeBack;
-
-                    if (localPackages[i].contemporaryBurstTime - timeQuantum > 0) {
-                        timeBack += localPackages[i].contemporaryBurstTime - timeQuantum;
-                        localPackages[i].contemporaryBurstTime -= timeQuantum;
-                        preemptedPackages.add(localPackages[i]);
-
-                    } else {
-                        nonPreemptedPackages.add(localPackages[i]);
-                    }
-                }
-
-                //If there are still preempted packages, show their progress and repeat the process
-                // of Round-Robin
-                localPackages = preemptedPackages.toArray(new Package[preemptedPackages.size()]);
-
-                if (localPackages.length == 0) break;
-
-                findTurnaroundTime(localPackages);
-                findWaitingTime(localPackages);
-
-                System.out.println("New size of localPackages in RR:" + localPackages.length);
-
-                List<GanttEntry> refinedGantt = new ArrayList<>();
-
-                //the pid for the GanttEntry is the pid of the package that took up said GanttEntry
-                for (GanttEntry e: gantt){
-
-                    for (Package p: localPackages){
-                        if (e.pid == p.pid){
-                            refinedGantt.add(new GanttEntry(p.pid, p.arrivalTime, p.completionTime));
-                            break;
-                        }
-                    }
-                }
-
-                printGanttChart(refinedGantt);
-                printPackageTable(localPackages);
-                findAverageTime(localPackages);
-            }
-
-            //show the full, completed Round-Robin Gantt chart report
-            packages = nonPreemptedPackages.toArray(new Package[nonPreemptedPackages.size()]);
-
-            findTurnaroundTime(packages);
-            findWaitingTime(packages);
-
-            System.out.println("Completed Round-Robin Report:" + packages.length);
-
-            List<GanttEntry> finalRRGantt = new ArrayList<>();
-
-            //the pid for the GanttEntry is the pid of the package that took up said GanttEntry
-            for (GanttEntry e: gantt){
-
-                for (Package p: packages){
-                    if (e.pid == p.pid){
-                        finalRRGantt.add(new GanttEntry(p.pid, p.arrivalTime, p.completionTime));
-                        break;
-                    }
-                }
-            }
-
-            printGanttChart(finalRRGantt);
-            printPackageTable(packages);
-            findAverageTime(packages);
-
-            //should be guarenteed to have processing unit(s)
-            if (!nextMainProcessingUnits.isEmpty()) {
-                packageHandOff(procUnitType, localPackages, "main");
-            }else{
-                GanttChartString += "Stall Time for this Cycle: 0.0000\n\n";
-            }
-
-            System.out.println(finishedHeader);
 
         }else{
 
@@ -713,6 +708,9 @@ public class ProcessingUnit {
     }
 
     public void packageHandOff(String procUnitType, Package[] packages, String handOffType){
+        if (packages.length == 0) {
+            return;
+        }
         double localStallTime = Double.MAX_VALUE;
 
         double earliestArrivalTime = packages[0].arrivalTime;

@@ -1,3 +1,5 @@
+package edu.team.cpuscheduler.algorithmsV3;
+
 import java.io.IOException;
 import java.util.Scanner;
 
@@ -72,7 +74,7 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
 
-        SQSPU sqspu = new SQSPU();
+        SQSPU sqspu = new SQSPU(sc);
 
         String menu1 = """
                        Menu 1
@@ -91,6 +93,7 @@ public class Main {
                        """;
 
         boolean sentinel = false;
+        boolean primed = false;
 
         int nodesToSpawn = -1;
         double arrivalTimeRange = -1;
@@ -114,13 +117,17 @@ public class Main {
             priorityDistributionProbabilities[i]=-1;
         }
 
-        while (!(sentinel)){
+        while (!sentinel && sc.hasNextLine()){
 
             System.out.println(menu1);
             System.out.print("User input: ");
             String choice = sc.nextLine();
             System.out.println();
 
+            switch (choice) {
+                case "1", "2", "3", "4", "5", "6", "7", "8" -> primed = false;
+                default -> { }
+            }
             switch (choice){
                 case "1": //set max queue size
 
@@ -152,6 +159,9 @@ public class Main {
                             String input = sc.nextLine();
                             System.out.println();
                             nodesToSpawn = Integer.parseInt(input);
+                            if (nodesToSpawn <= 0) {
+                                throw new NumberFormatException();
+                            }
                             break;
 
                         }catch (NumberFormatException e){
@@ -170,7 +180,7 @@ public class Main {
                             System.out.println();
                             arrivalTimeRange = Double.parseDouble(input);
 
-                            if (arrivalTimeRange <= 0){
+                            if (!Double.isFinite(arrivalTimeRange) || arrivalTimeRange <= 0){
                                 throw new NumberFormatException();
                             }
                             break;
@@ -182,23 +192,23 @@ public class Main {
                     break;
 
                 case "4": //set node arrival distribution type
-                    indexOfNodeDistributionChoice = distributionChoices("node");
+                    indexOfNodeDistributionChoice = distributionChoices(sc, "node");
 
                     //shift the index choice down by 1 at account for indexing from the menu
                     if (indexOfNodeDistributionChoice != -1) indexOfNodeDistributionChoice--;
 
                     if (indexOfNodeDistributionChoice > 1 && indexOfNodeDistributionChoice != 5) {
-                        nodeDistributionProbabilities = setProbabilities(indexOfNodeDistributionChoice);
+                        nodeDistributionProbabilities = setProbabilities(sc, indexOfNodeDistributionChoice);
                     }
                     break;
 
                 case "5": //set scheduling type
-                    schedulingMetrics = chooseSchedulingType();
+                    chooseSchedulingType(sc, schedulingMetrics);
                     break;
 
 
                 case "6": //set priority assignment distribution type
-                    indexOfProbabilityDistributionChoice = distributionChoices("priority");
+                    indexOfProbabilityDistributionChoice = distributionChoices(sc, "priority");
 
                     if (indexOfProbabilityDistributionChoice == -1 && priorityClasses == 0){
                         indexOfProbabilityDistributionChoice = 0;
@@ -206,7 +216,7 @@ public class Main {
 
                     //set probability distribution type for inputs that require user-set probabilities
                     if (indexOfProbabilityDistributionChoice > 1 && indexOfProbabilityDistributionChoice != 5) {
-                        priorityDistributionProbabilities = setProbabilities(indexOfProbabilityDistributionChoice);
+                        priorityDistributionProbabilities = setProbabilities(sc, indexOfProbabilityDistributionChoice);
                     }
                     break;
 
@@ -230,7 +240,7 @@ public class Main {
                                         System.out.println();
                                         schedulingMetrics[4] = Double.parseDouble(input2);
 
-                                        if (schedulingMetrics[4] <= 0){
+                                        if (!Double.isFinite(schedulingMetrics[4]) || schedulingMetrics[4] <= 0){
                                             throw new NumberFormatException();
                                         }
 
@@ -363,6 +373,7 @@ public class Main {
                                           SQSPU.NodeDistribution.values()[indexOfNodeDistributionChoice],
                                           priorityClasses,
                                           SQSPU.PriorityDistribution.values()[indexOfProbabilityDistributionChoice]);
+                    primed = true;
                     System.out.println("Parameters enforced onto simulation!");
                     break;
 
@@ -380,7 +391,12 @@ public class Main {
 
                     if (approval == -1) continue;
 
+                    if (!primed) {
+                        System.out.println("Prime the simulation with option 10 before running it.");
+                        continue;
+                    }
                     sqspu.run();
+                    primed = false;
                     break;
 
                 case "12": //exit program
@@ -425,9 +441,7 @@ public class Main {
                 but can do FCFS or SJF or Priority
             check for Preemption, Round-Robin and either (FCFS or SJF or Priority)
          */
-    static double[] chooseSchedulingType(){
-
-        Scanner sc = new Scanner(System.in);
+    static void chooseSchedulingType(Scanner sc, double[] schedulingMetrics){
 
         String subMenu1 = """
                           Choose a scheduling type
@@ -435,13 +449,11 @@ public class Main {
                           1. First Come First Serve (FCFS) - Choosing FCFS disables SJF and HP
                           2. Shortest Job First (SJF) - Choosing SJF disables FCFS and HP
                           3. Highest Priority (HP) - Choosing HP disables FCFS and SJF
-                          4. Round Robin (RR)
+                          4. Round Robin (RR) - Keeps the base policy for simultaneous arrivals; defaults to FCFS
                           5. Go Back
                           """;
 
         int schedulingType = 0;
-
-        double[] schedulingMetrics = new double[5];
 
         while (true) {
 
@@ -453,7 +465,7 @@ public class Main {
                 schedulingType = Integer.parseInt(input);
 
                 if (schedulingType == 5){
-                    return schedulingMetrics;
+                    return;
                 }
 
                 if (schedulingType < 1 || schedulingType > 4){
@@ -498,6 +510,9 @@ public class Main {
 
                     case 3:
                         schedulingMetrics[schedulingType] = (schedulingMetrics[schedulingType] == 0) ? 1 : 0;
+                        if (schedulingMetrics[3] == 0) {
+                            schedulingMetrics[4] = 0;
+                        }
                         break;
                 }
 
@@ -521,9 +536,7 @@ public class Main {
             }
         }
 
-        double timeQuantum = -1;
-
-        if (schedulingType==3){
+        if (schedulingType == 3 && schedulingMetrics[3] == 1){
 
             while (true) {
 
@@ -533,7 +546,7 @@ public class Main {
                     System.out.println();
                     schedulingMetrics[4] = Double.parseDouble(input);
 
-                    if (schedulingMetrics[4] <= 0){
+                    if (!Double.isFinite(schedulingMetrics[4]) || schedulingMetrics[4] <= 0){
                         throw new NumberFormatException();
                     }
                     break;
@@ -543,11 +556,9 @@ public class Main {
                 }
             }
         }
-        return schedulingMetrics;
     }
 
-    static int distributionChoices(String type){
-        Scanner sc = new Scanner(System.in);
+    static int distributionChoices(Scanner sc, String type){
 
         int distributionChoice = -1;
 
@@ -586,8 +597,7 @@ public class Main {
         return distributionChoice;
     }
 
-    static double[] setProbabilities(int distributionChoice){
-        Scanner sc = new Scanner(System.in);
+    static double[] setProbabilities(Scanner sc, int distributionChoice){
 
         double[] probabilityDistributions = new double[4];
 

@@ -1,3 +1,5 @@
+package edu.team.cpuscheduler.algorithmsV3;
+
 import java.util.Map;
 
 public class QueuingConfiguration {

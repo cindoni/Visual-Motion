@@ -1,3 +1,5 @@
+package edu.team.cpuscheduler.algorithmsV3;
+
 import java.util.Arrays;
 import java.util.InputMismatchException;
 import java.util.Random;
@@ -5,7 +7,15 @@ import java.util.Scanner;
 
 public class DistributionGeneration {
     Random rng = new Random();
-    Scanner sc = new Scanner(System.in);
+    private final Scanner sc;
+
+    public DistributionGeneration() {
+        this(new Scanner(System.in));
+    }
+
+    DistributionGeneration(Scanner sc) {
+        this.sc = sc;
+    }
 
     public double[] interarrivalTimeDistribution(int nodesToSpawn, double arrivalTimeRange, double[] nodeProbabilities, SQSPU.NodeDistribution nodeDistribution){
         double[] chosenSpawnTimes = new double[nodesToSpawn];
@@ -107,10 +117,11 @@ public class DistributionGeneration {
 
                             try{
                                 System.out.printf("Input an inter-arrival time between 0 and %f for node %d:",remainingInterarrivalTime, i+1);
-                                double interarrivalTime = sc.nextDouble();
+                                double interarrivalTime = Double.parseDouble(sc.nextLine().trim());
                                 System.out.println("\n");
 
-                                if (interarrivalTime > remainingInterarrivalTime){
+                                if (!Double.isFinite(interarrivalTime) || interarrivalTime < 0
+                                        || interarrivalTime > remainingInterarrivalTime){
                                     throw new InputMismatchException();
                                 }
 
@@ -118,7 +129,7 @@ public class DistributionGeneration {
                                 chosenSpawnTimes[i]=interarrivalTime;
                                 break;
 
-                            }catch (InputMismatchException e){
+                            }catch (InputMismatchException | NumberFormatException e){
                                 System.out.printf("Please choose a decimal value between 0 and %f!\n", remainingInterarrivalTime);
                             }
 
@@ -296,10 +307,11 @@ public class DistributionGeneration {
 
                             try{
                                 System.out.printf("Input an probability value between 0 and %f for priority class %d of %d:",remainingProbability, i+1, maxPriorityClasses);
-                                double probability = sc.nextDouble();
+                                double probability = Double.parseDouble(sc.nextLine().trim());
                                 System.out.println("\n");
 
-                                if (probability > remainingProbability){
+                                if (!Double.isFinite(probability) || probability < 0
+                                        || probability > remainingProbability){
                                     throw new InputMismatchException();
                                 }
 
@@ -307,7 +319,7 @@ public class DistributionGeneration {
                                 weights[i]=probability;
                                 break;
 
-                            }catch (InputMismatchException e){
+                            }catch (InputMismatchException | NumberFormatException e){
                                 System.out.printf("Please choose a decimal value between 0 and %f!\n", remainingProbability);
                             }
 
