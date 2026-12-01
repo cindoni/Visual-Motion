@@ -34,6 +34,8 @@ mvn test
 
 The CLI uses a fixed workload so results can be reproduced. To use a different workload in Java, pass a list of `WarehousePackage` records to `WarehouseScheduler.schedule`. Each package has a unique positive ID, a nonnegative arrival tick, a positive burst, and a shipping priority of 1 (Overnight/Urgent), 2 (Express), or 3 (Standard).
 
+The active simulator lives in [`src/`](src/). [Supporting materials](supporting-materials/legacy/) contain older versions and standalone examples. Maven builds the sources under `src/main/java`.
+
 ## Project report
 
 [Read the final project report](FINAL_REPORT.md) for the warehouse example, input data, Gantt timelines, comparison, and validation.
