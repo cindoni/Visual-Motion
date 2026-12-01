@@ -47,6 +47,7 @@ These credits describe the work included in this version of the simulator.
 | Contribution | Credit | Git history |
 | --- | --- | --- |
 | FCFS scheduler, original process and result models, waiting and turnaround calculations, and FCFS tests | Sidney Pham (`cindoni`) | [FCFS implementation](https://github.com/cindoni/Visual-Motion/commit/feea37c) |
+| Original standalone SJF scheduler | Jeremy | [Original SJF upload](supporting-materials/legacy/SJF) |
 | SJF selection logic used by the final simulator | Jonathan (`Jman181`) | [V3 upload](https://github.com/cindoni/Visual-Motion/commit/82831b7) |
 | Original standalone Priority scheduler | Sarai (`Saraitr`) | [Original Priority upload](https://github.com/cindoni/Visual-Motion/commit/a0b0747) |
 | Original Round Robin simulator and V3 implementation | Jonathan (`Jman181`) | [Initial simulator](https://github.com/cindoni/Visual-Motion/commit/3fe5cfd), [V3 upload](https://github.com/cindoni/Visual-Motion/commit/82831b7) |
