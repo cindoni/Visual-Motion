@@ -40,6 +40,13 @@ The active simulator lives in [`src/`](src/). [Supporting materials](supporting-
 
 [Read the final project report](FINAL_REPORT.md) for the warehouse example, input data, Gantt timelines, comparison, and validation.
 
+## Additional demo charts
+
+These two examples show ten-package runs at the Interior packaging station. Both timelines are measured in seconds.
+
+- [Interior station with a longer timeline](docs/gantt/interior-station-long-timeline.png)
+- [Interior station with a shorter timeline](docs/gantt/interior-station-short-timeline.png)
+
 ## Implementation Credits
 
 These credits describe the work included in this version of the simulator.
